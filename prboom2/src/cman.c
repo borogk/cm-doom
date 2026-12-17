@@ -94,6 +94,9 @@ dboolean cman_noflash = false;
 // Track active state to detect changes
 dboolean cman_was_active = false;
 
+// Track if the camera is done
+dboolean cman_done = false;
+
 // Log progress tracking
 #define CMAN_LOG_PROGRESS_STEP 35
 dboolean cman_stop_logging_progress = false;
@@ -362,8 +365,9 @@ float CMAN_NextValues(float t)
 // Initializes Cameraman related stuff on level start (only called if Cameraman is loaded).
 void CMAN_LevelStart()
 {
-  // Reset active flag
+  // Reset flags
   cman_was_active = false;
+  cman_done = false;
 
   // Reset the camera
   walkcamera.type = 0;
@@ -405,22 +409,11 @@ int CMAN_Ticker()
   float t = (float)cman_time;
   float progress = CMAN_NextValues(t);
 
-  // Log camera path progress
-  if (!cman_stop_logging_progress && (cman_time % CMAN_LOG_PROGRESS_STEP == 0 || progress >= 1.f))
-  {
-    int min = cman_time / 35 / 60;
-    int sec = cman_time / 35 % 60;
-    int percent = (int)(progress * 100.0f);
-    if (percent >= 100)
-    {
-      percent = 100;
-      cman_stop_logging_progress = true;
-    }
-    lprintf(LO_INFO, "Camera progress: %02d:%02ds (%d%%)\n", min, sec, percent);
-  }
-
-  // Update the camera values as long as the camera path is not completed
-  if (progress < 1.f)
+  // Update the camera values as long as the camera path is not completed.
+  // Completed status is tracked by cman_done flag instead of progress,
+  // because the path might complete in a single frame,
+  // and we still need to set up freecam, warp the player, etc
+  if (!cman_done)
   {
     // Disable interpolation for one frame and abruptly jump to the camera starting position
     if (!cman_was_active)
@@ -451,22 +444,40 @@ int CMAN_Ticker()
 
       P_MapEnd();
     }
+  }
 
-    // Hide the player
-    if (cman.hide_player)
-      player->mo->flags2 |= MF2_DONTDRAW;
-  }
-  else
-  {
-    // Auto-exit after the camera is done, but not while skipping frames
-    // The skip mode check prevents premature exits, e.g. when skipping a level in multi-level demos
-    if (cman_exit && !dsda_SkipMode())
-      I_SafeExit(0);
-  }
+  // Hide the player
+  if (cman.hide_player)
+    player->mo->flags2 |= MF2_DONTDRAW;
 
   // Disable gun flashes
   if (cman_noflash)
     player->extralight = 0;
+
+  // Log camera path progress
+  if (!cman_stop_logging_progress && (cman_time % CMAN_LOG_PROGRESS_STEP == 0 || progress >= 1.f))
+  {
+    int min = cman_time / 35 / 60;
+    int sec = cman_time / 35 % 60;
+    int percent = (int)(progress * 100.0f);
+    if (percent >= 100)
+    {
+      percent = 100;
+      cman_stop_logging_progress = true;
+    }
+    lprintf(LO_INFO, "Camera progress: %02d:%02ds (%d%%)\n", min, sec, percent);
+  }
+
+  // Detect if the camera is done
+  if (progress >= 1.f)
+  {
+    // Auto-exit, but not while skipping frames
+    // The skip mode check prevents premature exits, e.g. when skipping a level in multi-level demos
+    if (cman_exit && !dsda_SkipMode())
+      I_SafeExit(0);
+
+    cman_done = true;
+  }
 
   cman_was_active = true;
   return true;
