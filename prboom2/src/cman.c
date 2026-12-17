@@ -160,9 +160,14 @@ float CMAN_NextLinearValues(float t, dboolean overshoot)
 {
   float progress = 0;
   if (cman.speed_mode == CMAN_SPEED_MODE_DISTANCE)
-    progress = cman.speed * t / CMAN_VectorLength(cman.x1 - cman.x0, cman.y1 - cman.y0);
+  {
+    float len = CMAN_VectorLength(cman.x1 - cman.x0, cman.y1 - cman.y0);
+    progress = cman.speed > 0 ? len > 0 ? cman.speed * t / len : 1.f : 0;
+  }
   else if (cman.speed_mode == CMAN_SPEED_MODE_TIME)
-    progress = cman.speed ? t / cman.speed : 0;
+  {
+    progress = cman.speed > 0 ? t / cman.speed : 0;
+  }
 
   if (overshoot || progress < 1.f)
   {
@@ -179,6 +184,7 @@ float CMAN_NextLinearValues(float t, dboolean overshoot)
     cman_out.z = cman.z1;
     cman_out.a = cman.a1;
     cman_out.p = cman.p1;
+    progress = 1.f;
   }
 
   if (cman.angle_mode == CMAN_ANGLE_MODE_RELATIVE)
@@ -192,9 +198,14 @@ float CMAN_NextRadialValues(float t, dboolean overshoot)
 {
   float progress = 0;
   if (cman.speed_mode == CMAN_SPEED_MODE_DISTANCE)
-    progress = cman.speed * t / (float)fabs(cman.ra1 - cman.ra0);
+  {
+    float len = (float)fabs(cman.ra1 - cman.ra0);
+    progress = cman.speed > 0 ? len > 0 ? cman.speed * t / len : 1.f : 0;
+  }
   else if (cman.speed_mode == CMAN_SPEED_MODE_TIME)
-    progress = cman.speed ? t / cman.speed : 0;
+  {
+    progress = cman.speed > 0 ? t / cman.speed : 0;
+  }
 
   float ra, r, cx, cy;
   if (overshoot || progress < 1.f)
@@ -216,6 +227,7 @@ float CMAN_NextRadialValues(float t, dboolean overshoot)
     cman_out.z = cman.z1;
     cman_out.a = cman.a1;
     cman_out.p = cman.p1;
+    progress = 1.f;
   }
 
   float ra_radian = (float)(ra * 2 * M_PI);
@@ -231,7 +243,7 @@ float CMAN_NextRadialValues(float t, dboolean overshoot)
 // Outputs next values for Bezier path mode.
 float CMAN_NextBezierValues(float t, dboolean overshoot)
 {
-  float progress = cman.speed ? t / cman.speed : 0;
+  float progress = cman.speed > 0 ? t / cman.speed : 0;
 
   if (overshoot || progress < 1.f)
   {
@@ -253,11 +265,12 @@ float CMAN_NextBezierValues(float t, dboolean overshoot)
     cman_out.z = cman.z2;
     cman_out.a = cman.a1;
     cman_out.p = cman.p1;
+    progress = 1.f;
   }
 
   if (cman.angle_mode == CMAN_ANGLE_MODE_RELATIVE)
   {
-    float p = (t - 1.f) / cman.speed;
+    float p = cman.speed > 0 ? (t - 1.f) / cman.speed : 0;
     float p2 = p * p;
     float omp = 1.f - p;
     float omp2 = omp * omp;
@@ -315,12 +328,12 @@ void CMAN_NextBufferValues(float t)
     cman_angle_buffer.sum -= cman_angle_buffer.values[cman_angle_buffer.index];
     cman_angle_buffer.sum += cman_out.a;
     cman_angle_buffer.values[cman_angle_buffer.index] = cman_out.a;
-  }
 
-  // Advance the cyclic buffer index
-  cman_angle_buffer.index++;
-  if (cman_angle_buffer.index == cman.ga_buffer_len)
-    cman_angle_buffer.index = 0;
+    // Advance the cyclic buffer index
+    cman_angle_buffer.index++;
+    if (cman_angle_buffer.index == cman.ga_buffer_len)
+      cman_angle_buffer.index = 0;
+  }
 }
 
 // Outputs next values, depending on the path mode.
