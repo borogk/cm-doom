@@ -2049,6 +2049,10 @@ static void D_DoomMainSetup(void)
   //e6y: some stuff from command-line should be initialised before ProcessDehFile()
   e6y_InitCommandLine();
 
+  // Must be before demo playback, skip and viddump parameters are parsed
+  lprintf(LO_DEBUG, "CMAN_Init: Initializing Cameraman.\n");
+  CMAN_Init();
+
   HandlePlayback(); // must come before autoload: may detect iwad in footer
 
   EvaluateDoomVerStr(); // must come after HandlePlayback (may change iwad)
@@ -2059,14 +2063,6 @@ static void D_DoomMainSetup(void)
 
   // Port wad must come after HandlePlayback (can change wad load order)
   D_AddFile(port_wad_file, source_port_wad);
-
-  // Must be before demo playback, skip and viddump parameters are parsed
-  lprintf(LO_DEBUG, "CMAN_Init: Initializing Cameraman.\n");
-  CMAN_Init();
-
-  HandlePlayback(); // must come before autoload: may detect iwad in footer
-
-  EvaluateDoomVerStr(); // must come after HandlePlayback (may change iwad)
 
   // add wad files from autoload directory before wads from -file parameter
   if (autoload)
