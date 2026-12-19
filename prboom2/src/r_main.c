@@ -75,6 +75,8 @@
 
 #include "hexen/a_action.h"
 
+#include "cman.h"
+
 // e6y
 // Now they are variables. Depends from render_doom_lightmaps variable.
 // Unify colour maping logic by cph is removed, because of bugs.
@@ -877,7 +879,7 @@ void R_SetupFreelook(void)
     int i;
 
     centery = viewheight / 2;
-    if (raven || dsda_FreeAim())
+    if (raven || dsda_FreeAim() || CMAN_Enabled())
     {
       dy = FixedMul(focallengthy, finetangent[(ANG90-viewpitch)>>ANGLETOFINESHIFT]);
       centery += dy >> FRACBITS;
