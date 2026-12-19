@@ -57,6 +57,13 @@ Simply add `-cman_skip` parameter, for example:
 cm-doom -cman export-0001.cman -iwad DOOM2.WAD -cl 2 -warp 1 -playdemo demo.lmp -cman_skip
 ```
 
+> [!WARNING]
+> In multi-level demos `-cman_skip` fast-forwards to a desired **LEVEL** time, not overall demo time.
+> This behavior is intentional to be consistent with how stock DSDA-Doom treats `-skiptic` and `-skipsec` parameters.
+>
+> It's also **highly recommended** to add explicit `-warp` param when running multi-level demos to remove any
+> ambiguity about which level you're skipping to.
+
 ## Auto-exit after the camera is done
 
 Once you've captured a video clip, there is usually no point in keeping the game running.
