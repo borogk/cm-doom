@@ -29,6 +29,7 @@
 #include "lprintf.h"
 #include "dsda/args.h"
 #include "dsda/skip.h"
+#include "dsda/demo.h"
 #include "dsda/utility.h"
 
 #define CMAN_PATH_MODE_LINEAR       0
@@ -399,9 +400,13 @@ int CMAN_Ticker()
   if (gametic == levelstarttic)
     CMAN_LevelStart();
 
-  // Cameraman time must be exactly 0 after the current level has started and 'delay' tics have passed
-  // Don't start earlier than that
-  int cman_time = leveltime - cman.delay - 1;
+  // Wait and start the camera only when enough gameplay tics have passed.
+  // Use demo tics when appropriate to properly account for with multi-level demos
+  // and only activate the camera once during the entire demo playback.
+  // Otherwise, use level tics and potentially activate camera in every individual level.
+  int cman_base_time = (demoplayback ? dsda_DemoTic() : leveltime) - 1;
+  int cman_time = cman_base_time - cman.delay;
+
   if (cman_time < 0)
     return false;
 
