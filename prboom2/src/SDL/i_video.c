@@ -694,14 +694,10 @@ static void I_ShutdownSDL(void)
   return;
 }
 
-void dsda_Shutdown(void)
-{
-  I_AtExit(I_ShutdownSDL, true, "I_ShutdownSDL", exit_priority_normal);
-}
-
 void I_PreInitGraphics(void)
 {
   int p;
+  dboolean endoom_export;
 
   // Initialize SDL
   unsigned int flags = 0;
@@ -717,7 +713,9 @@ void I_PreInitGraphics(void)
     I_Error("Could not initialize SDL [%s]", SDL_GetError());
   }
 
-  // No longer call `I_ShutdownSDL()` here cuz we need window/renderer info for ENDOOM later on
+  endoom_export = dsda_IntConfig(dsda_config_export_endoom);
+
+  I_AtExit(I_ShutdownSDL, true, "I_ShutdownSDL", endoom_export ? exit_priority_normal : exit_priority_last);
 }
 
 // e6y: resolution limitation is removed
@@ -1395,6 +1393,7 @@ void I_UpdateVideoMode(void)
 
   V_SetPalette(0);
   I_UploadNewPalette(0, true);
+  M_ChangeApplyPalette();
 
   if (V_IsOpenGLMode())
   {
@@ -1581,8 +1580,8 @@ static dboolean MouseShouldBeGrabbed()
     return false;
   }
 
-  // when menu is active, release the mouse even in fullscreen
-  if (menuactive)
+  // when menu is active and mouse navigation is desired, release the mouse even in fullscreen
+  if (menuactive && dsda_IntConfig(dsda_config_mouse_menu_navigation))
     return false;
 
   // always grab the mouse when full screen (dont want to
@@ -1591,7 +1590,7 @@ static dboolean MouseShouldBeGrabbed()
     return true;
 
   // when game is paused, release the mouse in windowed mode
-  if (dsda_Paused())
+  if (menuactive || dsda_Paused())
     return false;
 
   // grab mouse when playing levels
