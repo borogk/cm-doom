@@ -1,6 +1,6 @@
 # cm-doom
 
-This is a special fork of [DSDA-Doom](https://github.com/kraflab/dsda-doom) source port that enables playback of [Cameraman](https://github.com/borogk/cameraman) profiles.
+This is a special fork of [DSDA-Doom](https://github.com/dsda-org/dsda-doom) source port that enables playback of [Cameraman](https://github.com/borogk/cameraman) profiles.
 
 **Cameraman** allows interactively drawing camera paths and instantly trying them out in-engine.
 It also allows saving **camera profiles** as separate files. These camera profiles can then be loaded into **cm-doom** for playback in the DSDA-Doom engine.
@@ -69,7 +69,7 @@ All other functionality will be regularly pulled from upstream DSDA-Doom release
 
 Originally created by **borogk** in 2024.
 
-Based on [DSDA-Doom](https://github.com/kraflab/dsda-doom), see its contributors on the respective repository page.
+Based on [DSDA-Doom](https://github.com/dsda-org/dsda-doom), see its contributors on the respective repository page.
 
 Original README is copied over to [README_DSDA.md](README_DSDA.md) out of courtesy.
 
