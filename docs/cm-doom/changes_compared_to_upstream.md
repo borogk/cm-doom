@@ -32,7 +32,7 @@ This approach should reduce any risk of messing up existing functionality.
 
 [skip.c](../../prboom2/src/dsda/skip.c)
 - `cman.h` should be included
-- `dsda_HandleSkip()` function should set `demo_skiptics` variable if needed
+- `dsda_HandleSkip()` function should set `demo_skiptics` variable to tap into DSDA-Doom's existing demo skip feature
 
 ### Headless feature
 
@@ -101,6 +101,8 @@ Most of the changes listed in this section exist only to facilitate this decisio
 [LinuxGenerator.cmake](../../prboom2/packaging/LinuxGenerator.cmake),
 [DarwinGenerator.cmake](../../prboom2/packaging/DarwinGenerator.cmake)
 - Executable names should be `cm-doom` instead of `dsda-doom`
+- `LDAI_UPDATE_INFORMATION` should reference `borogk|cm-doom` instead of `dsda-org|dsda-doom` 
+  so that AppImage updater picks the correct repo
 - Warning - `dsda-doom.wad` must be left alone!
 
 ### Continuous Integration
