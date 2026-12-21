@@ -1,6 +1,6 @@
 # cm-doom
 
-This is a special fork of [DSDA-Doom](https://github.com/kraflab/dsda-doom) source port that enables playback of [Cameraman](https://github.com/borogk/cameraman) profiles.
+This is a special fork of [DSDA-Doom](https://github.com/dsda-org/dsda-doom) source port that enables playback of [Cameraman](https://github.com/borogk/cameraman) profiles.
 
 **Cameraman** allows interactively drawing camera paths and instantly trying them out in-engine.
 It also allows saving **camera profiles** as separate files. These camera profiles can then be loaded into **cm-doom** for playback in the DSDA-Doom engine.
@@ -9,9 +9,9 @@ It also allows saving **camera profiles** as separate files. These camera profil
 
 | File name                                                                                                                             | Platform |
 |---------------------------------------------------------------------------------------------------------------------------------------|----------|
-| [cm-doom-1.1.0-win-x64.zip](https://github.com/borogk/cm-doom/releases/download/v1.1.0/cm-doom-1.1.0-win-x64.zip)                     | Windows  |
-| [cm-doom-1.1.0-linux-x86_64.appimage](https://github.com/borogk/cm-doom/releases/download/v1.1.0/cm-doom-1.1.0-linux-x86_64.appimage) | Linux    |
-| [cm-doom-1.1.0-mac-uni.zip](https://github.com/borogk/cm-doom/releases/download/v1.1.0/cm-doom-1.1.0-mac-uni.zip)                     | macOS    |
+| [cm-doom-1.1.1-win-x64.zip](https://github.com/borogk/cm-doom/releases/download/v1.1.1/cm-doom-1.1.1-win-x64.zip)                     | Windows  |
+| [cm-doom-1.1.1-linux-x86_64.appimage](https://github.com/borogk/cm-doom/releases/download/v1.1.1/cm-doom-1.1.1-linux-x86_64.appimage) | Linux    |
+| [cm-doom-1.1.1-mac-uni.zip](https://github.com/borogk/cm-doom/releases/download/v1.1.1/cm-doom-1.1.1-mac-uni.zip)                     | macOS    |
 
 ## How to use
 
@@ -69,7 +69,7 @@ All other functionality will be regularly pulled from upstream DSDA-Doom release
 
 Originally created by **borogk** in 2024.
 
-Based on [DSDA-Doom](https://github.com/kraflab/dsda-doom), see its contributors on the respective repository page.
+Based on [DSDA-Doom](https://github.com/dsda-org/dsda-doom), see its contributors on the respective repository page.
 
 Original README is copied over to [README_DSDA.md](README_DSDA.md) out of courtesy.
 

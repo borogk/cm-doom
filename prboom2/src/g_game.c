@@ -189,6 +189,7 @@ int             levels_completed;
 int             longtics;
 
 dboolean coop_spawns;
+dboolean skill_loadout;
 
 // e6y
 // There is a new command-line switch "-shorttics".
@@ -507,6 +508,11 @@ static void G_ConvertAnalogMotion(int speed, int *forward, int *side)
     *forward += left_analog_y;
     *side += left_analog_x;
   }
+}
+
+static void G_TrackFreelook(dboolean freelook_active)
+{
+  dsda_UpdateIntConfig(dsda_config_freelook, freelook_active, false);
 }
 
 void G_BuildTiccmd(ticcmd_t* cmd)
@@ -833,6 +839,15 @@ void G_BuildTiccmd(ticcmd_t* cmd)
       }
 
       dsda_QueueExCmdLook(look);
+    }
+  }
+
+  // Track freelook status
+  if (dsda_ExCmdDemo())
+  {
+    if (dsda_IntConfig(dsda_config_freelook))
+    {
+      dsda_QueueExCmdFreeLook();
     }
   }
 
@@ -1228,9 +1243,13 @@ static void G_DoLoadLevel (void)
   }
 
   // automatic pistol start when advancing from one level to the next
-  if (pistolstart)
+  if (pistolstart && !skill_loadout)
     if (allow_incompatibility)
       G_PlayerReborn(0);
+
+  // Custom Skill - Reset Pistol Start from Loadout
+  if (skill_loadout)
+    skill_loadout = false;
 
   // initialize the msecnode_t freelist.                     phares 3/25/98
   // any nodes in the freelist are gone by now, cleared
@@ -1479,7 +1498,7 @@ void G_Ticker (void)
     {
       case ga_loadlevel:
         // force players to be initialized on level reload
-        if (!hexen)
+        if (!hexen && !skill_loadout)
           for (i = 0; i < g_maxplayers; i++)
             players[i].playerstate = PST_REBORN;
         G_DoLoadLevel();
@@ -1638,9 +1657,10 @@ void G_Ticker (void)
             M_CheatNoClip();
           }
 
-          if (ex->actions & XC_LOOK && ex->look != XC_LOOK_RESET && !dsda_FreeAim())
+          // Always track Freelook
+          if (dsda_ExCmdDemo())
           {
-            dsda_UpdateIntConfig(dsda_config_freelook, 1, false);
+            G_TrackFreelook(!!(ex->actions & XC_FREELOOK));
           }
         }
       }
@@ -1986,39 +2006,45 @@ static dboolean G_CheckSpot(int playernum, mapthing_t *mthing)
   sec = R_PointInSector (x,y);
   { // Teleport fog at respawn point
     fixed_t xa,ya;
-    int an;
     mobj_t      *mo;
 
-/* BUG: an can end up negative, because mthing->angle is (signed) short.
- * We have to emulate original Doom's behaviour, deferencing past the start
- * of the array, into the previous array (finetangent) */
-    an = ( ANG45 * ((signed)mthing->angle/45) ) >> ANGLETOFINESHIFT;
+    // This calculation overflows in Vanilla Doom, so use unsigned arithmetic
+    // for a defined wraparound. 'an' is then always within [0, 8191].
+    const uint32_t k = (uint32_t)((signed int) mthing->angle / 45);
+    const int32_t an = (int32_t)(((uint32_t)ANG45 * k) >> ANGLETOFINESHIFT);
     xa = finecosine[an];
     ya = finesine[an];
 
     if (compatibility_level <= finaldoom_compatibility || compatibility_level == prboom_4_compatibility)
       switch (an) {
-      case -4096: xa = finetangent[2048];   // finecosine[-4096]
+      case 4096:  // -4096:
+            xa = finetangent[2048];   // finecosine[-4096]
             ya = finetangent[0];      // finesine[-4096]
             break;
-      case -3072: xa = finetangent[3072];   // finecosine[-3072]
+      case 5120:  // -3072:
+            xa = finetangent[3072];   // finecosine[-3072]
             ya = finetangent[1024];   // finesine[-3072]
             break;
-      case -2048: xa = finesine[0];   // finecosine[-2048]
+      case 6144:  // -2048:
+            xa = finesine[0];   // finecosine[-2048]
             ya = finetangent[2048];   // finesine[-2048]
             break;
-      case -1024:  xa = finesine[1024];     // finecosine[-1024]
+      case 7168:  // -1024:
+            xa = finesine[1024];     // finecosine[-1024]
             ya = finetangent[3072];  // finesine[-1024]
             break;
       case 1024:
       case 2048:
       case 3072:
-      case 4096:
-      case 0:  break; /* correct angles set above */
-      default:  I_Error("G_CheckSpot: unexpected angle %d\n",an);
+      case 0: break; /* correct angles set above */
+      default: I_Error("G_CheckSpot: unexpected angle %d\n",an);
       }
 
-    mo = P_SpawnMobj(x+20*xa, y+20*ya, sec->floorheight, MT_TFOG);
+
+    // Vanilla Doom wraps around here (20 * finetangent[0] overflows).
+    mo = P_SpawnMobj((fixed_t)(x + 20 * (int64_t)xa),
+                     (fixed_t)(y + 20 * (int64_t)ya),
+                     sec->floorheight, MT_TFOG);
 
     if (players[consoleplayer].viewz != 1)
       S_StartMobjSound(mo, sfx_telept);  // don't start sound on first frame
@@ -2617,6 +2643,20 @@ void G_DeferedInitNew(int skill, int episode, int map)
   gameaction = ga_newgame;
 
   dsda_WatchDeferredInitNew(skill, episode, map);
+}
+
+// Custom Skill - Restart with loadout [Nugget]
+void G_RestartWithLoadout(int skill)
+{
+  gameaction = ga_loadlevel;
+
+  G_PlayerFinishLevel(consoleplayer);
+  dsda_UpdateGameSkill(skill);
+
+  automap_full = false;
+  AM_clearMarks();
+
+  skill_loadout = true;
 }
 
 /* cph -

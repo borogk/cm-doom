@@ -43,6 +43,8 @@
 #include "dsda/mapinfo.h"
 #include "dsda/settings.h"
 
+#include "cman.h"
+
 //
 // sky mapping
 //
@@ -63,7 +65,7 @@ void R_InitSkyMap(void)
 
   r_stretchsky = dsda_IntConfig(dsda_config_render_stretchsky);
 
-  if (raven || !dsda_FreeAim())
+  if (raven || !dsda_FreeAim() && !CMAN_Enabled())
   {
     skystretch = false;
     skytexturemid = (raven ? 200 : 100) * FRACUNIT;

@@ -1,6 +1,6 @@
 # Changes compared to upstream
 
-Below is the exhaustive list of all changes to `cm-doom` fork compared to [DSDA-Doom](https://github.com/kraflab/dsda-doom).
+Below is the exhaustive list of all changes to `cm-doom` fork compared to [DSDA-Doom](https://github.com/dsda-org/dsda-doom).
 This document also serves as a checklist of things to look out for after merging from upstream.
 
 ## Cameraman features
@@ -26,24 +26,31 @@ This approach should reduce any risk of messing up existing functionality.
 
 [g_game.c](../../prboom2/src/g_game.c)
 - `cman.h` should be included
-- `P_WalkTicker()` function should call `CMAN_Ticker()` as the very first thing and abort futher processing depending on its result
+- `P_WalkTicker()` function should call `CMAN_Ticker()` as the very first thing and abort further processing depending on its result
 
 ### Skip feature
 
 [skip.c](../../prboom2/src/dsda/skip.c)
 - `cman.h` should be included
-- `dsda_HandleSkip()` function should set `demo_skiptics` variable if needed
+- `dsda_HandleSkip()` function should set `demo_skiptics` variable to tap into DSDA-Doom's existing demo skip feature
 
 ### Headless feature
 
 [i_video.c](../../prboom2/src/SDL/i_video.c)
 - `I_UpdateVideoMode()` function should check for `-cman_headless` flag before passing init flags into `SDL_CreateWindow()`
 
-### Freeaim
+### Skybox rendering fix
 
-[excmd.c](../../prboom2/src/dsda/excmd.c)
+[e6y.c](../../prboom2/src/e6y.c),
+[gl_sky.c](../../prboom2/src/gl_sky.c),
+[r_sky.c](../../prboom2/src/r_sky.c),
+[r_main.c](../../prboom2/src/r_main.c)
 - `cman.h` should be included
-- `dsda_FreeAim()` should check `CMAN_Enabled()` as the very first thing to always enable freeaim when loading a camera
+- Whenever `dsda_FreeAim()` is called to check if rendering parameters should be adjusted, 
+  use in conjunction with `CMAN_Enabled()`
+- This is required to properly render skybox as if freeaim were enabled, for both OpenGL and software modes.
+- Warning - previous approach of modifying `dsda_FreeAim()` function itself turned out to be flawed,
+  as it not only fixed skybox rendering, but also disabled auto-aim when shooting, which led to demo desyncs.
 
 ### CLI arguments integration
 
@@ -94,6 +101,8 @@ Most of the changes listed in this section exist only to facilitate this decisio
 [LinuxGenerator.cmake](../../prboom2/packaging/LinuxGenerator.cmake),
 [DarwinGenerator.cmake](../../prboom2/packaging/DarwinGenerator.cmake)
 - Executable names should be `cm-doom` instead of `dsda-doom`
+- `LDAI_UPDATE_INFORMATION` should reference `borogk|cm-doom` instead of `dsda-org|dsda-doom` 
+  so that AppImage updater picks the correct repo
 - Warning - `dsda-doom.wad` must be left alone!
 
 ### Continuous Integration

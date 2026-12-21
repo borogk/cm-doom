@@ -94,6 +94,9 @@ dboolean cman_noflash = false;
 // Track active state to detect changes
 dboolean cman_was_active = false;
 
+// Track if the camera is done
+dboolean cman_done = false;
+
 // Log progress tracking
 #define CMAN_LOG_PROGRESS_STEP 35
 dboolean cman_stop_logging_progress = false;
@@ -160,9 +163,14 @@ float CMAN_NextLinearValues(float t, dboolean overshoot)
 {
   float progress = 0;
   if (cman.speed_mode == CMAN_SPEED_MODE_DISTANCE)
-    progress = cman.speed * t / CMAN_VectorLength(cman.x1 - cman.x0, cman.y1 - cman.y0);
+  {
+    float len = CMAN_VectorLength(cman.x1 - cman.x0, cman.y1 - cman.y0);
+    progress = cman.speed > 0 ? len > 0 ? cman.speed * t / len : 1.f : 0;
+  }
   else if (cman.speed_mode == CMAN_SPEED_MODE_TIME)
-    progress = cman.speed ? t / cman.speed : 0;
+  {
+    progress = cman.speed > 0 ? t / cman.speed : 0;
+  }
 
   if (overshoot || progress < 1.f)
   {
@@ -179,6 +187,7 @@ float CMAN_NextLinearValues(float t, dboolean overshoot)
     cman_out.z = cman.z1;
     cman_out.a = cman.a1;
     cman_out.p = cman.p1;
+    progress = 1.f;
   }
 
   if (cman.angle_mode == CMAN_ANGLE_MODE_RELATIVE)
@@ -192,9 +201,14 @@ float CMAN_NextRadialValues(float t, dboolean overshoot)
 {
   float progress = 0;
   if (cman.speed_mode == CMAN_SPEED_MODE_DISTANCE)
-    progress = cman.speed * t / (float)fabs(cman.ra1 - cman.ra0);
+  {
+    float len = (float)fabs(cman.ra1 - cman.ra0);
+    progress = cman.speed > 0 ? len > 0 ? cman.speed * t / len : 1.f : 0;
+  }
   else if (cman.speed_mode == CMAN_SPEED_MODE_TIME)
-    progress = cman.speed ? t / cman.speed : 0;
+  {
+    progress = cman.speed > 0 ? t / cman.speed : 0;
+  }
 
   float ra, r, cx, cy;
   if (overshoot || progress < 1.f)
@@ -216,6 +230,7 @@ float CMAN_NextRadialValues(float t, dboolean overshoot)
     cman_out.z = cman.z1;
     cman_out.a = cman.a1;
     cman_out.p = cman.p1;
+    progress = 1.f;
   }
 
   float ra_radian = (float)(ra * 2 * M_PI);
@@ -231,7 +246,7 @@ float CMAN_NextRadialValues(float t, dboolean overshoot)
 // Outputs next values for Bezier path mode.
 float CMAN_NextBezierValues(float t, dboolean overshoot)
 {
-  float progress = cman.speed ? t / cman.speed : 0;
+  float progress = cman.speed > 0 ? t / cman.speed : 0;
 
   if (overshoot || progress < 1.f)
   {
@@ -253,11 +268,12 @@ float CMAN_NextBezierValues(float t, dboolean overshoot)
     cman_out.z = cman.z2;
     cman_out.a = cman.a1;
     cman_out.p = cman.p1;
+    progress = 1.f;
   }
 
   if (cman.angle_mode == CMAN_ANGLE_MODE_RELATIVE)
   {
-    float p = (t - 1.f) / cman.speed;
+    float p = cman.speed > 0 ? (t - 1.f) / cman.speed : 0;
     float p2 = p * p;
     float omp = 1.f - p;
     float omp2 = omp * omp;
@@ -315,12 +331,12 @@ void CMAN_NextBufferValues(float t)
     cman_angle_buffer.sum -= cman_angle_buffer.values[cman_angle_buffer.index];
     cman_angle_buffer.sum += cman_out.a;
     cman_angle_buffer.values[cman_angle_buffer.index] = cman_out.a;
-  }
 
-  // Advance the cyclic buffer index
-  cman_angle_buffer.index++;
-  if (cman_angle_buffer.index == cman.ga_buffer_len)
-    cman_angle_buffer.index = 0;
+    // Advance the cyclic buffer index
+    cman_angle_buffer.index++;
+    if (cman_angle_buffer.index == cman.ga_buffer_len)
+      cman_angle_buffer.index = 0;
+  }
 }
 
 // Outputs next values, depending on the path mode.
@@ -349,8 +365,9 @@ float CMAN_NextValues(float t)
 // Initializes Cameraman related stuff on level start (only called if Cameraman is loaded).
 void CMAN_LevelStart()
 {
-  // Reset active flag
+  // Reset flags
   cman_was_active = false;
+  cman_done = false;
 
   // Reset the camera
   walkcamera.type = 0;
@@ -382,9 +399,12 @@ int CMAN_Ticker()
   if (gametic == levelstarttic)
     CMAN_LevelStart();
 
-  // Cameraman time must be exactly 0 after the current level has started and 'delay' tics have passed
-  // Don't start earlier than that
-  int cman_time = leveltime - cman.delay - 1;
+  // Wait and start the camera only when enough gameplay tics have passed.
+  // Use level tics as the base to be consistent with how -skipsec/skiptic work in multi-level demos:
+  // the game is fast-forwarded to a desired LEVEL time, not overall time across all levels.
+  int cman_base_time = leveltime - 1;
+  int cman_time = cman_base_time - cman.delay;
+
   if (cman_time < 0)
     return false;
 
@@ -392,22 +412,11 @@ int CMAN_Ticker()
   float t = (float)cman_time;
   float progress = CMAN_NextValues(t);
 
-  // Log camera path progress
-  if (!cman_stop_logging_progress && (cman_time % CMAN_LOG_PROGRESS_STEP == 0 || progress >= 1.f))
-  {
-    int min = cman_time / 35 / 60;
-    int sec = cman_time / 35 % 60;
-    int percent = (int)(progress * 100.0f);
-    if (percent >= 100)
-    {
-      percent = 100;
-      cman_stop_logging_progress = true;
-    }
-    lprintf(LO_INFO, "Camera progress: %02d:%02ds (%d%%)\n", min, sec, percent);
-  }
-
-  // Update the camera values as long as the camera path is not completed
-  if (progress < 1.f)
+  // Update the camera values as long as the camera path is not completed.
+  // Completed status is tracked by cman_done flag instead of progress,
+  // because the path might complete in a single frame,
+  // and we still need to set up freecam, warp the player, etc
+  if (!cman_done)
   {
     // Disable interpolation for one frame and abruptly jump to the camera starting position
     if (!cman_was_active)
@@ -438,22 +447,40 @@ int CMAN_Ticker()
 
       P_MapEnd();
     }
+  }
 
-    // Hide the player
-    if (cman.hide_player)
-      player->mo->flags2 |= MF2_DONTDRAW;
-  }
-  else
-  {
-    // Auto-exit after the camera is done, but not while skipping frames
-    // The skip mode check prevents premature exits, e.g. when skipping a level in multi-level demos
-    if (cman_exit && !dsda_SkipMode())
-      I_SafeExit(0);
-  }
+  // Hide the player
+  if (cman.hide_player)
+    player->mo->flags2 |= MF2_DONTDRAW;
 
   // Disable gun flashes
   if (cman_noflash)
     player->extralight = 0;
+
+  // Log camera path progress
+  if (!cman_stop_logging_progress && (cman_time % CMAN_LOG_PROGRESS_STEP == 0 || progress >= 1.f))
+  {
+    int min = cman_time / 35 / 60;
+    int sec = cman_time / 35 % 60;
+    int percent = (int)(progress * 100.0f);
+    if (percent >= 100)
+    {
+      percent = 100;
+      cman_stop_logging_progress = true;
+    }
+    lprintf(LO_INFO, "Camera progress: %02d:%02ds (%d%%)\n", min, sec, percent);
+  }
+
+  // Detect if the camera is done
+  if (progress >= 1.f)
+  {
+    // Auto-exit, but not while skipping frames
+    // The skip mode check prevents premature exits, e.g. when skipping a level in multi-level demos
+    if (cman_exit && !dsda_SkipMode())
+      I_SafeExit(0);
+
+    cman_done = true;
+  }
 
   cman_was_active = true;
   return true;

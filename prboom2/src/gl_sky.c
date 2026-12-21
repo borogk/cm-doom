@@ -62,6 +62,8 @@
 #include "dsda/excmd.h"
 #include "dsda/settings.h"
 
+#include "cman.h"
+
 typedef struct
 {
   int mode;
@@ -338,7 +340,7 @@ void gld_DrawSkyCaps(void)
 {
   if (SkyBox.type && SkyBox.wall.gltexture)
   {
-    if (dsda_FreeAim())
+    if (dsda_FreeAim() || CMAN_Enabled())
     {
       gld_BindSkyTexture(SkyBox.wall.gltexture);
 

@@ -128,6 +128,7 @@ typedef enum {
   dsda_config_gl_usevbo,
   dsda_config_gl_fade_mode,
   dsda_config_use_mouse,
+  dsda_config_mouse_menu_navigation,
   dsda_config_mouse_sensitivity_horiz,
   dsda_config_mouse_sensitivity_vert,
   dsda_config_mouse_acceleration,
@@ -156,6 +157,7 @@ typedef enum {
   dsda_config_snd_midiplayer,
   dsda_config_snd_mididev,
   dsda_config_snd_soundfont,
+  dsda_config_snd_device,
   dsda_config_mus_fluidsynth_chorus,
   dsda_config_mus_fluidsynth_reverb,
   dsda_config_mus_fluidsynth_gain,
@@ -222,6 +224,22 @@ typedef enum {
   dsda_config_fast_monsters,
   dsda_config_no_monsters,
   dsda_config_coop_spawns,
+  dsda_config_skill_spawn_filter,
+  dsda_config_skill_coop_spawns,
+  dsda_config_skill_ammo_factor,
+  dsda_config_skill_damage_factor,
+  dsda_config_skill_armor_factor,
+  dsda_config_skill_health_factor,
+  dsda_config_skill_monster_health_factor,
+  dsda_config_skill_friend_health_factor,
+  dsda_config_skill_respawn_monsters,
+  dsda_config_skill_respawn_time,
+  dsda_config_skill_no_monsters,
+  dsda_config_skill_fast_monsters,
+  dsda_config_skill_aggressive_monsters,
+  dsda_config_skill_easy_brain,
+  dsda_config_skill_auto_use_health,
+  dsda_config_skill_no_pain,
   dsda_config_parallel_sfx_limit,
   dsda_config_parallel_sfx_window,
   dsda_config_movement_toggle_sfx,
@@ -327,6 +345,7 @@ int dsda_DecrementIntConfig(dsda_config_identifier_t id, dboolean persist);
 int dsda_CycleConfig(dsda_config_identifier_t id, dboolean persist);
 int dsda_UpdateIntConfig(dsda_config_identifier_t id, int value, dboolean persist);
 const char* dsda_UpdateStringConfig(dsda_config_identifier_t id, const char* value, dboolean persist);
+const char* dsda_HackStringConfig(dsda_config_identifier_t id, const char* value, dboolean persist);
 int dsda_IntConfig(dsda_config_identifier_t id);
 int dsda_TransientIntConfig(dsda_config_identifier_t id);
 const char* dsda_StringConfig(dsda_config_identifier_t id);

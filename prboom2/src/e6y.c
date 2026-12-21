@@ -100,6 +100,8 @@
 #include "dsda/skip.h"
 #include "dsda/stretch.h"
 
+#include "cman.h"
+
 dboolean wasWiped = false;
 
 int secretfound;
@@ -290,7 +292,7 @@ void M_ChangeSkyMode(void)
   gl_skymode = dsda_IntConfig(dsda_config_gl_skymode);
 
   if (gl_skymode == skytype_auto)
-    gl_drawskys = (dsda_FreeAim() ? skytype_skydome : skytype_standard);
+    gl_drawskys = (dsda_FreeAim() || CMAN_Enabled() ? skytype_skydome : skytype_standard);
   else
     gl_drawskys = gl_skymode;
 }
